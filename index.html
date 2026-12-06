@@ -259,6 +259,46 @@ footer .marca{margin-bottom:14px}
   .datos{gap:20px}
 }
 .solo-movil{display:none}
+
+/* Ventana de descarga */
+.descarga{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;background:rgba(6,30,25,.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);padding:0}
+.descarga.abierta{display:flex;animation:fondoIn .2s ease}
+@media(min-width:700px){.descarga{align-items:center;padding:20px}}
+.hoja{background:#fff;width:100%;max-width:440px;border-radius:26px 26px 0 0;overflow:hidden;box-shadow:0 -20px 60px -20px rgba(0,0,0,.5);animation:hojaIn .35s cubic-bezier(.2,.8,.2,1);max-height:94vh;overflow-y:auto}
+@media(min-width:700px){.hoja{border-radius:26px}}
+@keyframes hojaIn{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fondoIn{from{opacity:0}to{opacity:1}}
+.hoja-sup{background:var(--deg);color:#fff;padding:26px 24px 22px;position:relative}
+.hoja-sup .agarre{width:44px;height:5px;border-radius:9px;background:rgba(255,255,255,.35);margin:-12px auto 18px}
+@media(min-width:700px){.hoja-sup .agarre{display:none}}
+.hoja-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.app-fila{display:flex;gap:16px;align-items:center}
+.app-fila img{width:68px;height:68px;border-radius:18px;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
+.app-fila b{display:block;font-size:19px;letter-spacing:-.2px}
+.app-fila span{display:block;font-size:13.5px;color:#C9EDE2}
+.sellos{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.sellos span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);padding:6px 10px;border-radius:999px;color:#E4F7F1}
+.sellos svg{width:14px;height:14px;color:var(--menta)}
+.hoja-cuerpo{padding:22px 24px 26px}
+.estado{display:flex;gap:12px;align-items:center;background:#E9F5F1;border-radius:16px;padding:14px 16px;margin-bottom:18px}
+.estado .giro{width:26px;height:26px;border-radius:50%;border:3px solid #BFE6DA;border-top-color:var(--verde);animation:giro 1s linear infinite;flex:none}
+.estado .listo{width:26px;height:26px;border-radius:50%;background:var(--verde);color:#fff;display:none;place-items:center;flex:none}
+.estado .listo svg{width:16px;height:16px}
+.estado.ok .giro{display:none}.estado.ok .listo{display:grid}
+@keyframes giro{to{transform:rotate(360deg)}}
+.estado b{display:block;font-size:15px;color:var(--osc)}
+.estado span{font-size:13px;color:var(--gris)}
+.pasos-inst{list-style:none;margin:0 0 18px;padding:0;counter-reset:pi}
+.pasos-inst li{counter-increment:pi;display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--linea);font-size:14.5px;color:var(--tinta)}
+.pasos-inst li:first-child{border-top:0}
+.pasos-inst li::before{content:counter(pi);width:28px;height:28px;border-radius:9px;background:var(--osc);color:var(--menta);font-weight:800;display:grid;place-items:center;flex:none;font-size:13.5px}
+.pasos-inst li small{display:block;color:var(--gris);font-size:12.5px;margin-top:2px}
+.aviso-play{display:flex;gap:10px;font-size:12.5px;color:var(--gris);background:var(--suave);border-radius:14px;padding:12px 14px;margin-bottom:16px;line-height:1.5}
+.aviso-play svg{width:18px;height:18px;color:var(--verde);flex:none;margin-top:1px}
+.hoja .btn{width:100%}
+.reintento{display:block;text-align:center;margin-top:12px;font-size:13.5px;color:var(--verde);font-weight:600}
+.no-android{display:none;background:#FFF7E6;color:#6B4E00;border-radius:14px;padding:12px 14px;font-size:13.5px;margin-bottom:16px}
+.descarga.escritorio .no-android{display:block}
 </style>
 </head>
 <body>
@@ -303,9 +343,9 @@ footer .marca{margin-bottom:14px}
       <a href="#app">La app</a>
       <a href="#preguntas">Preguntas</a>
       <a href="#contacto">Contacto</a>
-      <a class="solo-movil btn btn-menta" href="#app" style="margin-top:8px">Descargar app</a>
+      <a class="solo-movil btn btn-menta js-descargar" href="https://github.com/surfinanzas-app/descargas/releases/latest/download/SurFinanzas.apk" rel="nofollow" style="margin-top:8px">Descargar app</a>
     </nav>
-    <a class="btn btn-menta" href="#app"><svg><use href="#i-descarga"/></svg>Descargar app</a>
+    <a class="btn btn-menta js-descargar" href="https://github.com/surfinanzas-app/descargas/releases/latest/download/SurFinanzas.apk" rel="nofollow"><svg><use href="#i-descarga"/></svg>Descargar app</a>
     <button class="hamb" id="hamb" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
@@ -321,7 +361,7 @@ footer .marca{margin-bottom:14px}
       <h1>Créditos para personas, <em>negocios y PYMES</em>, sin filas.</h1>
       <p class="lead">Solicita tu crédito desde la app Sur Finanzas Virtual, sube tus documentos y recibe el acompañamiento de un asesor en cada paso. Consulta tu plan de pagos y paga tus cuotas desde tu celular.</p>
       <div class="acciones">
-        <a class="btn btn-grande btn-blanco" href="#app"><svg style="color:var(--verde)"><use href="#i-descarga"/></svg><span>Descargar la app<small>Android 8.0 o superior</small></span></a>
+        <a class="btn btn-grande btn-blanco js-descargar" href="https://github.com/surfinanzas-app/descargas/releases/latest/download/SurFinanzas.apk" rel="nofollow"><svg style="color:var(--verde)"><use href="#i-descarga"/></svg><span>Descargar la app<small>Android 8.0 o superior</small></span></a>
         <a class="btn btn-grande btn-borde" href="https://wa.me/573241031851?text=Hola%20Sur%20Finanzas%2C%20quiero%20informaci%C3%B3n%20sobre%20un%20cr%C3%A9dito" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Hablar con un asesor</a>
       </div>
       <p class="nota">Cada solicitud es estudiada por un asesor. Solicitar no implica aprobación.</p>
@@ -468,7 +508,7 @@ footer .marca{margin-bottom:14px}
           <div><span>Total a pagar</span><b id="total">—</b></div>
         </div>
         <p class="aviso-sim">Simulación de referencia para Colombia, con cuota fija y sin seguros. La tasa, el monto y el plazo finales dependen del país y del estudio de tu solicitud. No es una oferta ni garantiza la aprobación del crédito.</p>
-        <a class="btn btn-grande btn-blanco" href="#app" id="solicitar"><svg style="color:var(--verde)"><use href="#i-descarga"/></svg>Solicitar desde la app</a>
+        <a class="btn btn-grande btn-blanco js-descargar" href="https://github.com/surfinanzas-app/descargas/releases/latest/download/SurFinanzas.apk" rel="nofollow" id="solicitar"><svg style="color:var(--verde)"><use href="#i-descarga"/></svg>Solicitar desde la app</a>
       </div>
     </div>
   </div>
@@ -533,7 +573,7 @@ footer .marca{margin-bottom:14px}
         <li>Toca «Instalar» o «Actualizar». Si aparece Play Protect, elige «Instalar de todas formas».</li>
         <li>Abre Sur Finanzas, regístrate y solicita tu crédito.</li>
       </ol>
-      <a class="btn btn-grande btn-osc" id="descargar" href="https://github.com/surfinanzas-app/descargas/releases/latest/download/SurFinanzas.apk" rel="nofollow"><svg style="color:var(--menta)"><use href="#i-descarga"/></svg>Descargar APK</a>
+      <a class="btn btn-grande btn-osc js-descargar" id="descargar" href="https://github.com/surfinanzas-app/descargas/releases/latest/download/SurFinanzas.apk" rel="nofollow"><svg style="color:var(--menta)"><use href="#i-descarga"/></svg>Descargar APK</a>
       <div class="version" id="version">Descarga gratuita · Android 8.0 o superior</div>
     </div>
   </div>
@@ -583,7 +623,7 @@ footer .marca{margin-bottom:14px}
       <p>Escríbenos por WhatsApp y un asesor te orienta sobre la línea de crédito que mejor se ajusta a ti.</p>
       <div class="acciones">
         <a class="btn btn-grande btn-blanco" href="https://wa.me/573241031851?text=Hola%20Sur%20Finanzas%2C%20quiero%20informaci%C3%B3n%20sobre%20un%20cr%C3%A9dito" target="_blank" rel="noopener"><svg style="color:#25D366"><use href="#i-wa"/></svg>+57 324 103 1851</a>
-        <a class="btn btn-grande btn-borde" href="#app"><svg><use href="#i-descarga"/></svg>Descargar app</a>
+        <a class="btn btn-grande btn-borde js-descargar" href="https://github.com/surfinanzas-app/descargas/releases/latest/download/SurFinanzas.apk" rel="nofollow"><svg><use href="#i-descarga"/></svg>Descargar app</a>
       </div>
     </div>
     <div class="horario rev">
@@ -644,6 +684,42 @@ footer .marca{margin-bottom:14px}
   </div>
 </div>
 
+
+<!-- ================= VENTANA DE DESCARGA ================= -->
+<div class="descarga" id="ventanaDescarga" role="dialog" aria-modal="true" aria-labelledby="tituloDescarga">
+  <div class="hoja">
+    <div class="hoja-sup">
+      <div class="agarre"></div>
+      <button class="hoja-x" type="button" id="cerrarDescarga" aria-label="Cerrar">×</button>
+      <div class="app-fila">
+        <img src="data:image/webp;base64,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" alt="">
+        <div><b id="tituloDescarga">Sur Finanzas Virtual</b><span id="datosApp">Versión oficial · Android 8.0 o superior</span></div>
+      </div>
+      <div class="sellos">
+        <span><svg><use href="#i-escudo"/></svg>Firmada por Sur Finanzas</span>
+        <span><svg><use href="#i-check"/></svg>Sin anuncios</span>
+        <span><svg><use href="#i-cuenta"/></svg>Datos protegidos</span>
+      </div>
+    </div>
+    <div class="hoja-cuerpo">
+      <div class="no-android">Esta app es para celulares <b>Android</b>. Abre <b>surfinanzasapp.com</b> desde tu celular para instalarla.</div>
+      <div class="estado" id="estadoDescarga">
+        <div class="giro"></div><div class="listo"><svg><use href="#i-descarga"/></svg></div>
+        <div><b id="estadoTitulo">Preparando tu descarga…</b><span id="estadoTexto">En unos segundos tu navegador te pedirá confirmar.</span></div>
+      </div>
+      <ol class="pasos-inst">
+        <li><div>Confirma la descarga<small>Tu navegador muestra «Descargar». Tócalo para guardar el archivo.</small></div></li>
+        <li><div>Abre el archivo<small>Desde la notificación o en la carpeta Descargas: SurFinanzas.apk</small></div></li>
+        <li><div>Permite la instalación<small>Solo la primera vez: activa «Permitir de esta fuente» y vuelve atrás.</small></div></li>
+        <li><div>Toca «Instalar»<small>Si ya tienes la app, toca «Actualizar». Tus datos se conservan.</small></div></li>
+      </ol>
+      <div class="aviso-play"><svg><use href="#i-info"/></svg><span>Estamos publicando la app en Google Play. Mientras tanto, si Play Protect muestra un aviso, toca «Más detalles» y luego «Instalar de todas formas». Este es el archivo oficial de Sur Finanzas.</span></div>
+      <a class="btn btn-grande btn-osc" id="btnDescargarAhora" href="https://github.com/surfinanzas-app/descargas/releases/latest/download/SurFinanzas.apk" rel="nofollow"><svg style="color:var(--menta)"><use href="#i-descarga"/></svg>Descargar ahora</a>
+      <a class="reintento" href="https://wa.me/573241031851?text=Hola%20Sur%20Finanzas%2C%20necesito%20ayuda%20para%20instalar%20la%20app" target="_blank" rel="noopener">¿Necesitas ayuda para instalar? Escríbenos</a>
+    </div>
+  </div>
+</div>
+
 <a class="flotante" href="https://wa.me/573241031851?text=Hola%20Sur%20Finanzas" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><svg><use href="#i-wa"/></svg></a>
 
 <script>
@@ -687,6 +763,42 @@ footer .marca{margin-bottom:14px}
 
   document.getElementById('anio').textContent = new Date().getFullYear();
 
+
+  // Ventana de descarga profesional
+  var APK = 'https://github.com/surfinanzas-app/descargas/releases/latest/download/SurFinanzas.apk';
+  var vd = document.getElementById('ventanaDescarga'), est = document.getElementById('estadoDescarga');
+  var esAndroid = /Android/i.test(navigator.userAgent);
+  function iniciarDescarga() {
+    var a = document.createElement('a'); a.href = APK; a.rel = 'nofollow';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function abrirDescarga(e) {
+    if (e) e.preventDefault();
+    vd.classList.add('abierta'); vd.classList.toggle('escritorio', !esAndroid);
+    document.body.style.overflow = 'hidden';
+    est.classList.remove('ok');
+    document.getElementById('estadoTitulo').textContent = esAndroid ? 'Preparando tu descarga…' : 'Descarga para Android';
+    document.getElementById('estadoTexto').textContent = esAndroid ? 'En unos segundos tu navegador te pedirá confirmar.' : 'Puedes descargar el archivo y pasarlo a tu celular.';
+    if (esAndroid) {
+      setTimeout(function () {
+        iniciarDescarga();
+        est.classList.add('ok');
+        document.getElementById('estadoTitulo').textContent = 'Tu descarga comenzó';
+        document.getElementById('estadoTexto').textContent = 'Sigue estos pasos para instalar la app.';
+      }, 900);
+    }
+  }
+  function cerrarDescarga() { vd.classList.remove('abierta'); document.body.style.overflow = ''; }
+  document.querySelectorAll('.js-descargar').forEach(function (b) { b.addEventListener('click', abrirDescarga); });
+  document.getElementById('cerrarDescarga').addEventListener('click', cerrarDescarga);
+  vd.addEventListener('click', function (e) { if (e.target === vd) cerrarDescarga(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarDescarga(); });
+  document.getElementById('btnDescargarAhora').addEventListener('click', function (e) {
+    e.preventDefault(); iniciarDescarga(); est.classList.add('ok');
+    document.getElementById('estadoTitulo').textContent = 'Tu descarga comenzó';
+    document.getElementById('estadoTexto').textContent = 'Sigue estos pasos para instalar la app.';
+  });
+
   // Versión publicada de la app
   fetch('https://api.github.com/repos/surfinanzas-app/descargas/releases/latest')
     .then(function (r) { return r.ok ? r.json() : null; })
@@ -695,6 +807,9 @@ footer .marca{margin-bottom:14px}
       var v = (d.name.match(/\d+(\.\d+)+/) || [''])[0];
       var f = d.published_at ? new Date(d.published_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
       document.getElementById('version').textContent = 'Versión ' + v + (f ? ' · ' + f : '') + ' · Android 8.0 o superior';
+      var apk = (d.assets || []).filter(function (x) { return /\.apk$/i.test(x.name); })[0];
+      var mb = apk ? ' · ' + (apk.size / 1048576).toFixed(1).replace('.', ',') + ' MB' : '';
+      document.getElementById('datosApp').textContent = 'Versión ' + v + mb + ' · Android 8.0 o superior';
     })
     .catch(function () {});
 })();
