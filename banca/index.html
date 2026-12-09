@@ -94,7 +94,8 @@ label.et{display:block;font-size:13px;font-weight:600;color:var(--gris);margin:0
 }
 
 /* ---------- Marco de la banca ---------- */
-.banca{min-height:100vh;display:grid;grid-template-columns:256px 1fr}
+.banca{min-height:100vh;display:grid;grid-template-columns:256px minmax(0,1fr)}
+.banca>*{min-width:0}
 .menu{background:var(--osc);color:#fff;padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;overflow-y:auto}
 .menu .marca{margin:0 8px 22px}
 .menu nav{display:grid;gap:2px}
@@ -150,7 +151,8 @@ label.et{display:block;font-size:13px;font-weight:600;color:var(--gris);margin:0
 .chipb.on{background:var(--deg);color:#fff;border-color:transparent}
 .chipb.claro{background:rgba(255,255,255,.2);color:#fff;border-color:transparent}
 .chipb.claro.on{background:#fff;color:var(--marino)}
-.accesos{background:#fff;border-radius:18px;box-shadow:0 4px 14px -8px rgba(10,40,34,.25);padding:14px 6px;display:grid;grid-template-columns:repeat(4,1fr);row-gap:14px;margin-bottom:16px}
+.accesos{background:#fff;border-radius:18px;box-shadow:0 4px 14px -8px rgba(10,40,34,.25);padding:14px 6px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px;margin-bottom:16px}
+.acceso-r{min-width:0;overflow-wrap:anywhere}
 .acceso-r{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--marino);font-weight:600;font-size:12.5px;text-align:center;line-height:1.25;cursor:pointer;border:0;background:none;padding:0}
 .acceso-r i{width:46px;height:46px;border-radius:50%;background:var(--deg3);display:grid;place-items:center;color:#fff}
 .lista{display:grid}
@@ -267,7 +269,7 @@ table.plan td.n{text-align:right;white-space:nowrap}
 /* Móvil */
 .nav-m{display:none}
 @media(max-width:900px){
-  .banca{grid-template-columns:1fr}
+  .banca{grid-template-columns:minmax(0,1fr)}
   .menu{display:none}
   .nav-m{display:grid;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--linea);grid-template-columns:repeat(5,1fr);z-index:30;padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;box-shadow:0 -6px 20px -12px rgba(0,0,0,.3)}
   .nav-m a,.nav-m button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--gris);text-decoration:none;padding:4px 0;border:0;background:none;cursor:pointer}
