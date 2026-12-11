@@ -302,7 +302,7 @@ const PAISES_TRIBUTARIOS = [["Colombia", "NIT con dígito de verificación", "90
 // Misma base de datos, mismas funciones y mismas reglas de la app Android.
 const URL_SUPA = "https://bvobxhragpvbunmbxjuo.supabase.co";
 const CLAVE_PUBLICA = "sb_publishable_wAmSOHjL1_5yYS7Hy1a4kg_WQKHRxwP";
-const VERSION = "0.9.97";
+const VERSION = "0.9.98";
 const VERSION_POLITICA = "v0-borrador";
 const CLAVE_MINIMA = 10;
 const SEGUNDOS_CLAVE = 60;
@@ -1197,7 +1197,8 @@ function pantallaRegistro() {
       comercial: $("rComercial").checked, aliados: $("rAliados").checked
     }));
     try {
-      const j = await api("POST", "/auth/v1/signup", { email: correo, password: clave, data: { nombre } }, { publico: true });
+      // 0.9.98: teléfono y ciudad viajan con el registro, para que el país quede bien aunque confirme desde otro equipo
+      const j = await api("POST", "/auth/v1/signup", { email: correo, password: clave, data: { nombre, telefono: tel, ciudad } }, { publico: true });
       if (j && j.access_token) await entrarCon(j);
       else location.hash = "codigo=" + encodeURIComponent(correo);
     } catch (er) {
@@ -1305,6 +1306,11 @@ async function puerta() {
     try { pend = JSON.parse(localStorage.getItem("sf_banca_pendiente") || "null"); } catch (_) { pend = null; }
     if (pend && pend.correo && sesion.correo && pend.correo.toLowerCase() !== sesion.correo.toLowerCase()) pend = null;
     if (pend && pend.perfil) { try { await api("POST", "/rest/v1/rpc/completar_perfil", pend.perfil); } catch (_) {} }
+    // 0.9.98: verificación de país (zona horaria e idioma del navegador); nunca bloquea el ingreso
+    try {
+      const zona = (Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+      api("POST", "/rest/v1/rpc/registrar_senales", { p_origen: "web", p_zona: zona, p_idioma: navigator.language || "", p_version: VERSION, p_dispositivo: "Banca web · " + navegador() }).catch(() => {});
+    } catch (_) { }
     const aut = await api("GET", "/rest/v1/autorizaciones?select=id&tipo=eq.tratamiento_datos&revocada_en=is.null&usuario_id=eq." + encodeURIComponent(sesion.uid));
     if (!aut.length) {
       if (pend) { await darAutorizaciones(pend.comercial, pend.aliados); cache.consentimiento = false; }
