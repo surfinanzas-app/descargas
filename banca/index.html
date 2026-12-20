@@ -302,7 +302,7 @@ const PAISES_TRIBUTARIOS = [["Colombia", "NIT con dígito de verificación", "90
 // Misma base de datos, mismas funciones y mismas reglas de la app Android.
 const URL_SUPA = "https://bvobxhragpvbunmbxjuo.supabase.co";
 const CLAVE_PUBLICA = "sb_publishable_wAmSOHjL1_5yYS7Hy1a4kg_WQKHRxwP";
-const VERSION = "1.0.1";
+const VERSION = "1.0.2";
 const VERSION_POLITICA = "v0-borrador";
 const CLAVE_MINIMA = 10;
 const SEGUNDOS_CLAVE = 60;
@@ -440,10 +440,13 @@ function toast(texto, error) {
   const t = document.createElement("div");
   t.className = "toast" + (error ? " error" : "");
   t.textContent = texto;
+  if (error && esBloqueo(texto)) { t.textContent = texto + " Toca aquí para ir a Recargar."; t.style.cursor = "pointer"; t.onclick = () => { t.remove(); ir("recargas"); }; }
   document.body.appendChild(t);
-  setTimeout(() => t.remove(), 4000);
+  setTimeout(() => t.remove(), esBloqueo(texto) ? 7000 : 4000);
 }
-const aviso = (texto, tipo) => (texto ? `<div class="aviso ${tipo || "info"}">${esc(texto)}</div>` : "");
+const esBloqueo = (t) => /cuenta[^.]*está bloqueada/i.test(String(t || ""));
+const botonDesbloqueo = () => `<button class="btn btn-p btn-w" style="margin-top:8px" onclick="ir('recargas')">${ic("candado", 16)} Desbloquear: ir a Recargar</button>`;
+const aviso = (texto, tipo) => (texto ? `<div class="aviso ${tipo || "info"}">${esc(texto)}${tipo === "error" && esBloqueo(texto) ? botonDesbloqueo() : ""}</div>` : "");
 
 // Ventana tipo "ficha" de la app: título, subtítulo, ícono y contenido.
 function ficha(titulo, subtitulo, icono, html, opciones) {
@@ -1389,7 +1392,7 @@ async function vInicio(refresco) {
     html += `<div class="degradado" style="background:linear-gradient(135deg,#0B3B33,#125246)">
       <div style="display:flex;gap:12px;align-items:center"><div style="width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;color:#FFC857">${ic("candado")}</div>
       <div><div class="rot" style="color:#FFC857">CUENTA PROTEGIDA</div><b style="font-size:15px">Tu cuenta ${esc(primera.numero)} está bloqueada</b></div></div>
-      <p style="color:#C8D6E5;font-size:13px;margin:10px 0">Por tu seguridad, mientras esté bloqueada no puedes transferir ni retirar. Elige cómo desbloquearla:</p>
+      <p style="color:#C8D6E5;font-size:13px;margin:10px 0">Por tu seguridad, mientras esté bloqueada no se puede hacer ningún movimiento: transferencias, retiros, pagos de cuotas, facturas ni bolsillos. Elige cómo desbloquearla:</p>
       <button class="opcion" onclick="ir('recargas=${Math.ceil(monto)}')"><div class="ic">${ic("billetera")}</div><div class="tx"><b>Recargar ${dineroUsd(Math.ceil(monto))}</b><span>Es el 1,5 % de tu saldo (mínimo $ 50 USD). El dinero queda en tu cuenta, se desbloquea al instante y se activa tu clave dinámica</span></div></button>
       <a class="opcion" style="text-decoration:none;margin:0" target="_blank" rel="noopener" href="${WHATSAPP}?text=${encodeURIComponent("Hola, mi cuenta " + primera.numero + " de Sur Finanzas está bloqueada y necesito ayuda para desbloquearla.")}"><div class="ic">${ic("soporte")}</div><div class="tx"><b>Hablar con un asesor</b><span>WhatsApp +57 324 103 1851</span></div></a>
     </div>`;
@@ -1583,7 +1586,7 @@ async function vTransferir(destinoInicial) {
     if (!ctas.length) { c.innerHTML = cabecera("Transferir") + aviso("Aún no tienes una cuenta activa."); return; }
     const co = cuentaOrigen();
     c.innerHTML = cabecera("Transferir", "Entre cuentas Sur Finanzas y a otros bancos") + `<div class="col-angosta">
-      ${bloqueada() ? aviso("La cuenta " + origenElegido + " está bloqueada. No puedes hacer transferencias ni retiros hasta que se active.", "error") : ""}
+      ${bloqueada() ? aviso("La cuenta " + origenElegido + " está bloqueada. No se puede hacer ningún movimiento hasta que la desbloquees con una recarga.", "error") : ""}
       ${chipTope(td)}
       <div class="degradado"><div class="rot">ENVIAR DINERO · PASO 1 DE 2</div>
         <div style="display:flex;align-items:flex-end;gap:10px;margin-top:4px"><div style="flex:1"><div class="claro">Desde</div><b>${esc(origenElegido)}</b></div><div style="text-align:right"><div class="claro">Disponible</div><b>${co ? dineroUsd(co.saldo) : "—"}</b></div></div></div>
@@ -1715,7 +1718,7 @@ async function vRetirar() {
   const [ctas, p] = await Promise.all([cuentas(true), perfil()]);
   if (!ctas.some((x) => x.numero === origenElegido)) origenElegido = (ctas[0] || {}).numero || "";
   const st = { monto: "", codigo: "", vence: "" };
-  const bloq = () => ((ctas.find((x) => x.numero === origenElegido) || {}).estado === "Bloqueada" ? aviso("La cuenta " + origenElegido + " está bloqueada. No puedes hacer transferencias ni retiros hasta que se active.", "error") : "");
+  const bloq = () => ((ctas.find((x) => x.numero === origenElegido) || {}).estado === "Bloqueada" ? aviso("La cuenta " + origenElegido + " está bloqueada. No se puede hacer ningún movimiento hasta que la desbloquees con una recarga.", "error") : "");
   const pasoMonto = (msg, tipo) => {
     if (!ctas.length) { c.innerHTML = cabecera("Retiro con código") + aviso("Aún no tienes una cuenta activa."); return; }
     c.innerHTML = cabecera("Retiro con código") + `<div class="col-angosta">${bloq()}
@@ -2017,7 +2020,11 @@ async function vRecargas(montoInicial) {
   const [cfg, ctas, pagos] = await Promise.all([binanceCfg(true), cuentas().catch(() => []), misPagosBinance()]);
   if (!c.isConnected) return;
   const cuenta = (ctas[0] || {}).numero || "";
-  const minimo = Number(cfg.recarga_minima || 10), maximo = Number(cfg.recarga_maxima || 1000);
+  const bloqueo = (ctas[0] || {}).estado === "Bloqueada" ? await rpc("mi_monto_desbloqueo", {}).catch(() => null) : null;
+  if (!c.isConnected) return;
+  const desbloq = bloqueo && bloqueo.monto ? Math.ceil(Number(bloqueo.monto)) : 0;
+  const minimo = Number(cfg.recarga_minima || 10), maximo = Math.max(Number(cfg.recarga_maxima || 1000), desbloq);
+  if (desbloq && !montoInicial) montoInicial = desbloq;
   const st = { monto: String(Math.min(maximo, Math.max(minimo, Number(montoInicial) || 50))) };
   const recargas = pagos.filter((p) => p.tipo === "recarga");
   const pintar = (msg) => {
@@ -2025,6 +2032,7 @@ async function vRecargas(montoInicial) {
     c.innerHTML = cabecera("Recargar dólares") + `<div class="col-angosta">
       <div class="degradado"><div style="display:flex;justify-content:space-between;gap:8px"><span class="rot">RECARGA CON BINANCE</span>${cuenta ? `<span class="claro">A ${esc(cuenta)}</span>` : ""}</div>
         <div class="grande">${dineroUsd(valor)}</div><div class="chips">${MONTOS_RAPIDOS.filter((m) => m >= minimo && m <= maximo).map((m) => `<button class="chipb claro ${valor === m ? "on" : ""}" data-m="${m}">$ ${m}</button>`).join("")}</div></div>
+      ${desbloq ? `<div class="aviso error"><b>Tu cuenta ${esc(cuenta)} está bloqueada.</b> Recarga ${esc(dineroUsd(desbloq))} o más y se desbloquea sola apenas se confirme el pago (es el 1,5 % de tu saldo, mínimo $ 50 USD). El dinero queda en tu cuenta.</div>` : ""}
       ${!cfg.recargas_activas ? aviso("La recarga con Binance estará disponible muy pronto.") : `
       <div class="grupo"><label class="et">Otro monto en dólares (de ${esc(dineroUsd(minimo))} a ${esc(dineroUsd(maximo))})</label><div class="prefijo"><span>$</span><input class="campo" id="rcMonto" inputmode="numeric" value="${esc(st.monto)}"></div></div>
       ${aviso(msg, "error")}
@@ -2316,12 +2324,19 @@ function confirmarPagoCredito(p, modo, saldo, bn) {
     ${modo === "total" ? aviso("Pagas el capital pendiente y lo vencido, sin intereses futuros ni penalidad. Tu crédito quedará a paz y salvo.") : ""}
     ${!alcanza ? aviso("Tu saldo no alcanza para este pago." + (bn.pagos_activos ? " Puedes pagarlo con Binance." : " Recarga tu cuenta y vuelve a intentarlo."), "error") : ""}
     <div id="cpErr"></div>
+    <div id="cpBloq"></div>
     <label class="chk"><input type="checkbox" id="cpConf"><span>Confirmo que quiero hacer este pago.</span></label>
     <button class="btn btn-p btn-w" id="cpPagar" disabled>Pagar ahora con mi saldo</button>
     ${bn.pagos_activos ? `<button class="btn btn-s btn-w" id="cpBinance" style="margin-top:8px">${ic("cripto", 16)} Pagar con Binance</button>` : `<button class="btn btn-s btn-w" disabled style="margin-top:8px;opacity:.6">Pagar con Binance · Próximamente</button>`}
     <button class="btn btn-t btn-w" id="cpCancelar" style="margin-top:4px">Cancelar</button>`);
   if (v.q("#cpBinance")) v.q("#cpBinance").onclick = () => { v.remove(); hojaBinance({ tipo: "cuota", monto: valor, credito: p.id, modo, titulo: "Pagar con Binance", subtitulo: conceptoPago(modo, p) + " · " + p.solicitud, concepto: conceptoPago(modo, p) + " · " + p.solicitud }, bn, () => vCredito()); };
   v.q("#cpConf").onchange = (e) => { v.q("#cpPagar").disabled = !(e.target.checked && alcanza); };
+  cuentas().then((ctas) => {
+    const cu = (ctas || []).find((x) => x.numero === p.cuenta) || (ctas || [])[0];
+    if (!cu || cu.estado !== "Bloqueada" || !v.isConnected) return;
+    ["#cpPagar", "#cpBinance", ".chk"].forEach((q) => { const el = v.q(q); if (el) el.style.display = "none"; });
+    v.q("#cpBloq").innerHTML = aviso("Tu cuenta " + cu.numero + " está bloqueada. Mientras lo esté no se pueden pagar cuotas ni hacer ningún movimiento. Desbloquéala con una recarga y luego paga tu cuota.", "error");
+  }).catch(() => {});
   v.q("#cpCancelar").onclick = () => v.cerrar();
   v.q("#cpPagar").onclick = async (e) => {
     const b = e.currentTarget; b.disabled = true; b.textContent = "Procesando el pago…"; v.bloquear(true);
