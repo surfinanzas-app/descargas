@@ -1,7 +1,0 @@
-# Sur Finanzas Virtual: el sitio público se puede mostrar en buscadores.
-# La banca web y sus pantallas privadas no deben aparecer en Google.
-User-agent: *
-Allow: /
-Disallow: /banca/
-
-Sitemap: https://surfinanzasapp.com/sitemap.xml
