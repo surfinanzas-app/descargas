@@ -302,7 +302,7 @@ const PAISES_TRIBUTARIOS = [["Colombia", "NIT con dígito de verificación", "90
 // Misma base de datos, mismas funciones y mismas reglas de la app Android.
 const URL_SUPA = "https://bvobxhragpvbunmbxjuo.supabase.co";
 const CLAVE_PUBLICA = "sb_publishable_wAmSOHjL1_5yYS7Hy1a4kg_WQKHRxwP";
-const VERSION = "0.9.99";
+const VERSION = "1.0.0";
 const VERSION_POLITICA = "v0-borrador";
 const CLAVE_MINIMA = 10;
 const SEGUNDOS_CLAVE = 60;
@@ -336,6 +336,7 @@ const TRAZOS = {
   factura: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
   billetera: '<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2Z"/><circle cx="16" cy="14.5" r="1.3"/>',
   cambio: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
+  cripto: '<circle cx="12" cy="12" r="9"/><path d="M12 6.5v11M9.2 9h4.3a1.75 1.75 0 0 1 0 3.5h-3a1.75 1.75 0 0 0 0 3.5h4.3"/>',
   calc: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4"/>',
   alcancia: '<path d="M19 10c1 0 2 1 2 2.5S20 15 19 15l-1 3h-3v-2H10v2H7l-1-3c-2-1-3-3-3-5 0-3.5 3.5-6 8-6 2 0 4 .6 5.4 1.6L19 6v4Z"/><path d="M15 9h.01"/>',
   tendencia: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
@@ -729,6 +730,8 @@ const solicitudes = (r) => cargar("sols", async () => {
 }, r);
 const favoritas = (r) => cargar("favs", async () => { try { return await api("GET", "/rest/v1/cuentas_favoritas?select=id,numero,alias&order=creado_en.desc"); } catch (_) { return []; } }, r);
 const tarjetas = (r) => cargar("tarjetas", () => api("GET", "/rest/v1/tarjetas_cliente?select=id,banco,franquicia,tipo,ultimos4,titular,vence,pais&order=creado.asc"), r);
+const binanceCfg = (r) => cargar("binance", async () => { try { return (await rpc("config_binance_publica", {})) || {}; } catch (_) { return {}; } }, r);
+const misPagosBinance = async () => { try { return (await rpc("mis_pagos_binance", {})) || []; } catch (_) { return []; } };
 const topeDiario = async () => { try { const o = await rpc("mi_tope_diario", {}); return o ? { tope: Number(o.tope || 0), usado: Number(o.usado || 0) } : null; } catch (_) { return null; } };
 const tasaTrm = () => cargar("trm", async () => { try { return await pasarela({ accion: "tasa" }); } catch (_) { return null; } });
 const tasasMundo = () => cargar("mundo", async () => { try { const r = await fetch("https://open.er-api.com/v6/latest/USD"); const j = await r.json(); return j && j.rates ? j.rates : null; } catch (_) { return null; } });
@@ -908,12 +911,13 @@ function hojaOperaciones() {
   v.querySelectorAll("[data-o]").forEach((b) => b.onclick = () => { v.remove(); if (b.dataset.o === "recargar") recibirDinero(); else ir(b.dataset.o); });
 }
 async function recibirDinero() {
-  const [p, ctas] = await Promise.all([perfil(), cuentas()]).catch(() => [cache.perfil || {}, []]);
+  const [p, ctas, bn] = await Promise.all([perfil(), cuentas(), binanceCfg(true)]).catch(() => [cache.perfil || {}, [], {}]);
   const cuenta = (ctas[0] || {}).numero || "", nombre = p.nombre || "";
   const texto = "Mis datos para transferirme en Sur Finanzas:\nTitular: " + nombre + "\nCuenta: " + cuenta;
   const v = ficha("Recargar", "Agrega dinero a tu cuenta", "billetera", `
-    <div class="sobre">Con pasarela de pagos</div>
-    <button class="opcion" data-r="pasarela"><div class="ic">${ic("tarjeta")}</div><div class="tx"><b>Recargar con tarjeta</b><span>${ajustes.avisoPruebas ? "Ambiente de pruebas · sin dinero real" : "Débito, crédito o PayPal · en dólares"}</span></div>${ic("flecha", 18)}</button>
+    <div class="sobre">Recargar tu cuenta</div>
+    <button class="opcion ${bn.recargas_activas ? "dest" : ""}" data-r="binance" ${bn.recargas_activas ? "" : "disabled"}><div class="ic">${ic("cripto")}</div><div class="tx"><b>Recargar con Binance</b><span>${bn.recargas_activas ? "Paga en USDT desde tu app de Binance" : "Próximamente"}</span></div>${bn.recargas_activas ? ic("flecha", 18) : '<span class="chip ver">Pronto</span>'}</button>
+    <button class="opcion" disabled><div class="ic">${ic("tarjeta")}</div><div class="tx"><b>Tarjeta débito, crédito o PayPal</b><span>Próximamente</span></div><span class="chip ver">Pronto</span></button>
     <div class="sobre" style="margin-top:12px">Recibir de otra cuenta Sur Finanzas</div>
     ${!cuenta ? '<p class="vacio" style="text-align:left;padding:4px 0 10px">Aún no tienes una cuenta activa.</p>' : `
       <div class="tarjeta" style="display:flex;gap:14px;align-items:center">
@@ -922,7 +926,7 @@ async function recibirDinero() {
         <small style="color:var(--gris)">Cuenta Sur Finanzas</small><div style="font-weight:800;color:var(--marino);font-size:16px">${esc(cuenta)}</div></div>
       </div>
       <div class="fila-btn"><button class="btn btn-s" data-r="copiar">${ic("copiar", 16)} Copiar</button><button class="btn btn-s" data-r="compartir">${ic("compartir", 16)} Compartir</button></div>`}`);
-  v.q('[data-r="pasarela"]').onclick = () => { v.remove(); ir("recargas"); };
+  v.q('[data-r="binance"]').onclick = () => { if (bn.recargas_activas) { v.remove(); ir("recargas"); } };
   if (v.q('[data-r="copiar"]')) {
     v.q('[data-r="copiar"]').onclick = () => copiar(cuenta, "Número de cuenta copiado");
     v.q('[data-r="compartir"]').onclick = () => compartirTexto("Compartir mis datos", texto);
@@ -1929,51 +1933,121 @@ async function iniciarPago(boton, cuerpo) {
   } catch (er) { boton.disabled = false; boton.textContent = texto; throw er; }
 }
 
-// ---------- Recargar dólares ----------
+// ---------- Recargar dólares (1.0.0: con Binance; tarjeta y PayPal quedan para después) ----------
+const ESTADO_BINANCE = { pendiente: ["En revisión", "esp"], confirmado: ["Confirmado", "ok"], rechazado: ["Rechazado", "mal"] };
+function historialBinance(pagos, vacio, auto) {
+  if (!pagos.length) return `<div class="tarjeta"><p class="vacio">${esc(vacio)}</p></div>`;
+  return `<div class="tarjeta sinp">${pagos.map((p) => { const e = ESTADO_BINANCE[p.estado] || [p.estado, "ver"]; return `<div class="fila" style="flex-wrap:wrap">
+    <div class="ic">${ic("cripto", 17)}</div><div class="tx"><b>${p.tipo === "cuota" ? "Pago de crédito " + esc(p.credito || "") : "Recarga con Binance"}</b><span>Orden ${esc(p.orden)} · ${esc(fechaHoraBogota(p.creado_en))}</span></div>
+    <div class="mt">${dineroCentavos(p.monto_recibido || p.monto)}<span><span class="chip ${e[1]}">${esc(e[0])}</span></span></div>
+    ${p.estado === "rechazado" && p.motivo ? `<div style="flex-basis:100%;font-size:12.5px;color:var(--rojo);padding:0 0 8px 52px">Motivo: ${esc(p.motivo)}</div>` : ""}
+    ${p.estado === "pendiente" && auto ? `<div style="flex-basis:100%;padding:0 0 10px 52px"><button class="btn btn-s" data-verif="${Number(p.id)}" style="padding:6px 12px">Verificar en Binance</button></div>` : ""}</div>`; }).join("")}</div>`;
+}
+// Activa los botones "Verificar en Binance" del historial
+function enlazarVerificar(cont, alTerminar) {
+  cont.querySelectorAll("[data-verif]").forEach((b) => b.onclick = async () => {
+    b.disabled = true; b.textContent = "Verificando…";
+    const r = await verificarBinance(Number(b.dataset.verif));
+    toast(r.mensaje || (r.estado === "confirmado" ? "¡Pago confirmado!" : "Aún en verificación"), r.estado !== "confirmado" && r.estado !== "revision");
+    if (r.estado === "confirmado") olvidar("cuentas", "movs");
+    alTerminar();
+  });
+}
+// Hoja para pagar con Binance: muestra el QR y el Pay ID de la empresa, registra la orden y la verifica sola
+const QR_BINANCE_OK = /^https:\/\/([a-z0-9-]+\.)*binance\.(com|me)\/[^\s<>"']*$/;
+async function verificarBinance(id) {
+  try { return (await api("POST", "/functions/v1/verificar-binance?forceFunctionRegion=sa-east-1", { pago: id }, { sinSalir: true })) || {}; }
+  catch (e) { return { estado: "pendiente", mensaje: (e.datos && e.datos.error) || "No pudimos verificar ahora. Te avisaremos apenas lo confirmemos." }; }
+}
+function resultadoBinance(op, r, orden, id, cfg, alListo) {
+  const ok = r.estado === "confirmado";
+  const w = ficha(ok ? "¡Pago confirmado!" : "Pago registrado", ok ? (op.tipo === "cuota" ? "Ya se aplicó a tu crédito" : "Tu saldo ya subió") : "Lo estamos verificando", ok ? "check" : "cripto", `
+    <div style="text-align:center;font-size:28px;font-weight:800;color:var(--marino);margin-bottom:10px">${dineroCentavos(op.monto)}</div>
+    <div class="tarjeta sinp"><div class="dato"><span>Orden de Binance</span><b>${esc(orden)}</b></div><div class="dato"><span>Concepto</span><b>${esc(op.concepto)}</b></div>
+      <div class="dato"><span>Estado</span><b>${ok ? "Confirmado" : "En verificación"}</b></div>${ok && r.saldo != null ? `<div class="dato"><span>Nuevo saldo</span><b>${dineroCentavos(r.saldo)}</b></div>` : ""}</div>
+    <p class="ayuda">${esc(r.mensaje || (ok ? "" : "Un asesor confirma el pago en Binance y te llegará una notificación."))}</p>
+    ${!ok && cfg.verificacion_auto && r.estado !== "revision" && r.estado !== "manual" ? '<button class="btn btn-s btn-w" id="bnOtra" style="margin-bottom:8px">Verificar de nuevo</button>' : ""}
+    <button class="btn btn-p btn-w" id="bnListo">Listo</button>`, { alCerrar: () => { olvidar("cuentas", "movs"); alListo && alListo(); } });
+  w.q("#bnListo").onclick = () => w.cerrar();
+  if (w.q("#bnOtra")) w.q("#bnOtra").onclick = async (e) => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = "Verificando en Binance…";
+    const r2 = await verificarBinance(id);
+    w.remove(); resultadoBinance(op, r2, orden, id, cfg, alListo);
+  };
+}
+function hojaBinance(op, cfg, alListo) {
+  const qr = cfg.qr_texto && QR_BINANCE_OK.test(cfg.qr_texto) ? cfg.qr_texto : "";
+  const v = ficha(op.titulo || "Pagar con Binance", op.subtitulo || "", "cripto", `
+    <div class="degradado" style="text-align:center"><div class="rot">ENVÍA EN USDT</div><div class="grande">${dineroCentavos(op.monto)}</div><div class="claro">1 USDT = 1 USD · sin comisión entre cuentas Binance</div></div>
+    ${qr ? `<div class="tarjeta" style="text-align:center;padding:14px">
+      <div style="display:inline-block;padding:8px;background:#fff;border-radius:14px;border:1px solid var(--linea)">${qrSvg(qr, 176)}</div>
+      <div style="font-size:12.5px;color:var(--gris);margin:8px 0 10px">Escanéalo con la app de Binance (Pay → Escanear) desde otro celular,<br>o si estás en tu celular toca el botón:</div>
+      <a class="btn btn-p btn-w" href="${esc(qr)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">${ic("cripto", 16)} Abrir Binance para pagar</a></div>` : ""}
+    <div class="tarjeta" style="padding:14px">
+      ${[["1", qr ? "Si no puedes usar el QR, abre Binance" : "Abre tu app de Binance", "Toca <b>Pay</b> y luego <b>Enviar</b>."], ["2", "Pay ID de Sur Finanzas", `<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><b style="font-size:20px;letter-spacing:1px;color:var(--marino)">${esc(cfg.pay_id)}</b><button class="btn btn-s" data-copiar style="padding:6px 12px">${ic("copiar", 15)} Copiar</button></div>${cfg.nombre_cuenta ? `<span style="font-size:12.5px;color:var(--gris)">Debe aparecer: ${esc(cfg.nombre_cuenta)}</span>` : ""}`],
+        ["3", "Envía exactamente " + dineroCentavos(op.monto).replace(" USD", " USDT"), "Elige la moneda <b>USDT</b> y confirma el envío."], ["4", "Copia el número de orden", "Binance te lo muestra al terminar. También está en <b>Pay → Historial</b>."]]
+        .map(([n, ti, x]) => `<div style="display:flex;gap:12px;margin-bottom:12px"><div style="width:28px;height:28px;border-radius:50%;background:var(--deg3);color:#fff;display:grid;place-items:center;font-weight:800;flex:none">${n}</div><div style="min-width:0"><b style="color:var(--marino)">${esc(ti)}</b><div style="font-size:13px;color:var(--gris)">${x}</div></div></div>`).join("")}
+    </div>
+    <div class="grupo"><label class="et">Número de orden de Binance</label><input class="campo" id="bnOrden" autocomplete="off" autocapitalize="characters" maxlength="44" placeholder="Ejemplo: 312345678901234567"></div>
+    ${cfg.verificacion_auto ? `<div class="grupo"><label class="et">Tu UID de Binance (la cuenta desde la que pagas)</label><input class="campo" id="bnUid" inputmode="numeric" maxlength="15" autocomplete="off" value="${esc(cfg.mi_binance_uid || "")}" placeholder="En Binance: toca tu foto de perfil"><p class="ayuda" style="margin:4px 0 0">Con tu UID confirmamos que el pago salió de tu cuenta. Es público; nunca te pediremos contraseñas ni códigos.</p></div>` : ""}
+    <label class="chk"><input type="checkbox" id="bnConf"><span>Ya envié ${esc(dineroCentavos(op.monto).replace(" USD", " USDT"))} a Sur Finanzas por Binance.</span></label>
+    <div id="bnErr"></div>
+    <button class="btn btn-p btn-w" id="bnOk" disabled>${cfg.verificacion_auto ? "Registrar y verificar mi pago" : "Registrar mi pago"}</button>
+    <p class="ayuda" style="display:flex;gap:6px">${ic("candado", 14)} Nunca te pediremos tu contraseña, códigos 2FA ni frase de recuperación de Binance. Cada pago se verifica antes de aplicarse.</p>`);
+  v.q("[data-copiar]").onclick = () => copiar(cfg.pay_id, "Pay ID copiado");
+  if (v.q("#bnUid")) soloNumeros(v.q("#bnUid"), 15);
+  const habilitar = () => { v.q("#bnOk").disabled = !(v.q("#bnConf").checked && v.q("#bnOrden").value.replace(/[^A-Za-z0-9]/g, "").length >= 6 && (!v.q("#bnUid") || v.q("#bnUid").value.length >= 5)); };
+  v.q("#bnConf").onchange = habilitar;
+  ["#bnOrden", "#bnUid"].forEach((s) => { if (v.q(s)) v.q(s).addEventListener("input", () => { v.q("#bnErr").innerHTML = ""; habilitar(); }); });
+  v.q("#bnOk").onclick = async (e) => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = "Registrando…"; v.bloquear(true);
+    try {
+      const r = await rpc("registrar_pago_binance", { p_tipo: op.tipo, p_monto: op.monto, p_orden: v.q("#bnOrden").value, p_credito: op.credito || null, p_modo: op.modo || null, p_binance_uid: v.q("#bnUid") ? v.q("#bnUid").value : null });
+      olvidar("binance");
+      let res = { estado: "manual" };
+      if (r.verificacion_auto) { b.textContent = "Verificando en Binance…"; res = await verificarBinance(r.id); }
+      v.bloquear(false); v.remove();
+      resultadoBinance(op, res, r.orden, r.id, cfg, alListo);
+    } catch (er) { v.bloquear(false); v.q("#bnErr").innerHTML = aviso(er.message || "No se pudo registrar el pago.", "error"); b.textContent = cfg.verificacion_auto ? "Registrar y verificar mi pago" : "Registrar mi pago"; habilitar(); }
+  };
+}
 async function vRecargas(montoInicial) {
   const c = $("cuerpo");
   c.innerHTML = '<div class="cargando">Cargando…</div>';
-  const st = { monto: String(Math.min(1000, Number(montoInicial) || 50)), medio: "" };
-  let tjs = [], pagos = [], error = "", cuenta = "";
-  const cargarTodo = async () => {
-    error = "";
-    try { tjs = await tarjetas(true); } catch (er) { tjs = []; error = er.message; }
-    try { cuenta = ((await cuentas())[0] || {}).numero || ""; } catch (_) {}
-    try { pagos = await misPagos("recarga"); } catch (er) { pagos = []; error = error || er.message; }
-    if (!st.medio || (st.medio !== "paypal" && !tjs.some((t) => t.id === st.medio))) st.medio = (tjs.find((t) => !tarjetaVencida(t.vence)) || {}).id || "paypal";
-  };
+  const [cfg, ctas, pagos] = await Promise.all([binanceCfg(true), cuentas().catch(() => []), misPagosBinance()]);
+  if (!c.isConnected) return;
+  const cuenta = (ctas[0] || {}).numero || "";
+  const minimo = Number(cfg.recarga_minima || 10), maximo = Number(cfg.recarga_maxima || 1000);
+  const st = { monto: String(Math.min(maximo, Math.max(minimo, Number(montoInicial) || 50))) };
+  const recargas = pagos.filter((p) => p.tipo === "recarga");
   const pintar = (msg) => {
-    const valor = Number(st.monto || 0), elegida = tjs.find((t) => t.id === st.medio);
+    const valor = Number(st.monto || 0);
     c.innerHTML = cabecera("Recargar dólares") + `<div class="col-angosta">
-      <div class="degradado"><div style="display:flex;justify-content:space-between;gap:8px"><span class="rot">${ajustes.avisoPruebas ? "AMBIENTE DE PRUEBAS" : "RECARGA EN DÓLARES"}</span>${cuenta ? `<span class="claro">A ${esc(cuenta)}</span>` : ""}</div>
-        <div class="grande">${dineroUsd(valor)}</div><div class="chips">${MONTOS_RAPIDOS.map((m) => `<button class="chipb claro ${valor === m ? "on" : ""}" data-m="${m}">$ ${m}</button>`).join("")}</div></div>
-      <div class="grupo"><label class="et">Otro monto en dólares</label><div class="prefijo"><span>$</span><input class="campo" id="rcMonto" inputmode="numeric" value="${esc(st.monto)}"></div></div>
-      <div class="sobre">Pagar con</div>
-      <div class="carril">${tjs.map((t) => miniTarjeta(t, st.medio === t.id, true)).join("")}
-        ${tjs.length < 5 ? `<button class="medio" id="bAgregar">${ic("mas", 22)}Agregar<br>tarjeta</button>` : ""}
-        <button class="medio pp ${st.medio === "paypal" ? "on" : ""}" id="bPaypal">${ic("billetera", 22)}PayPal</button></div>
-      <p class="ayuda" style="display:flex;gap:6px">${ic("candado", 13)} Guardamos solo banco y últimos 4 dígitos. Los datos completos y el CVV los escribes en la pasarela segura. Toca × para quitar una tarjeta.</p>
-      ${aviso(msg || error, "error")}
-      <button class="btn btn-p btn-w" id="bRecargar">Recargar ${dineroUsd(valor)}${st.medio === "paypal" ? " con PayPal" : elegida ? " · •• " + esc(elegida.ultimos4) : ""}</button>
-      <div class="sobre" style="margin-top:18px">Mis recargas <button id="bAct">${ic("refrescar", 16)}</button></div>
-      ${historialPagos(pagos, "Aún no has hecho recargas.", cuenta)}</div>`;
-    soloNumeros($("rcMonto"), 4);
-    $("rcMonto").addEventListener("input", (e) => { st.monto = e.target.value; $("bRecargar").textContent = "Recargar " + dineroUsd(Number(st.monto || 0)) + (st.medio === "paypal" ? " con PayPal" : elegida ? " · •• " + elegida.ultimos4 : ""); });
+      <div class="degradado"><div style="display:flex;justify-content:space-between;gap:8px"><span class="rot">RECARGA CON BINANCE</span>${cuenta ? `<span class="claro">A ${esc(cuenta)}</span>` : ""}</div>
+        <div class="grande">${dineroUsd(valor)}</div><div class="chips">${MONTOS_RAPIDOS.filter((m) => m >= minimo && m <= maximo).map((m) => `<button class="chipb claro ${valor === m ? "on" : ""}" data-m="${m}">$ ${m}</button>`).join("")}</div></div>
+      ${!cfg.recargas_activas ? aviso("La recarga con Binance estará disponible muy pronto.") : `
+      <div class="grupo"><label class="et">Otro monto en dólares (de ${esc(dineroUsd(minimo))} a ${esc(dineroUsd(maximo))})</label><div class="prefijo"><span>$</span><input class="campo" id="rcMonto" inputmode="numeric" value="${esc(st.monto)}"></div></div>
+      ${aviso(msg, "error")}
+      <button class="btn btn-p btn-w" id="bRecargar">Recargar ${dineroUsd(valor)} con Binance</button>`}
+      <div class="sobre" style="margin-top:14px">Otros medios</div>
+      <button class="opcion" disabled><div class="ic">${ic("tarjeta")}</div><div class="tx"><b>Tarjeta débito o crédito</b><span>Próximamente</span></div><span class="chip ver">Pronto</span></button>
+      <button class="opcion" disabled><div class="ic">${ic("billetera")}</div><div class="tx"><b>PayPal</b><span>Próximamente</span></div><span class="chip ver">Pronto</span></button>
+      <div class="sobre" style="margin-top:18px">Mis recargas con Binance <button id="bAct">${ic("refrescar", 16)}</button></div>
+      ${historialBinance(recargas, "Aún no has recargado con Binance.", cfg.verificacion_auto)}</div>`;
+    $("bAct").onclick = () => vRecargas(st.monto);
+    enlazarVerificar(c, () => vRecargas(st.monto));
     c.querySelectorAll("[data-m]").forEach((b) => b.onclick = () => { st.monto = b.dataset.m; pintar(); });
-    c.querySelectorAll("[data-tj]").forEach((el) => el.onclick = (e) => { if (e.target.dataset.quitar) return; const t = tjs.find((x) => x.id === el.dataset.tj); if (t && !tarjetaVencida(t.vence)) { st.medio = t.id; pintar(); } });
-    c.querySelectorAll("[data-quitar]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); quitarTarjeta(tjs.find((x) => x.id === b.dataset.quitar), async () => { await cargarTodo(); pintar(); }); });
-    if ($("bAgregar")) $("bAgregar").onclick = () => dialogoAgregarTarjeta(async () => { await cargarTodo(); const nueva = tjs[tjs.length - 1]; if (nueva && !tarjetaVencida(nueva.vence)) st.medio = nueva.id; pintar(); });
-    $("bPaypal").onclick = () => { st.medio = "paypal"; pintar(); };
-    $("bAct").onclick = async () => { await cargarTodo(); pintar(); };
-    activarHistorial(c, pagos, cuenta, async () => { await cargarTodo(); pintar(); });
-    $("bRecargar").onclick = async (e) => {
+    if (!cfg.recargas_activas) return;
+    soloNumeros($("rcMonto"), 5);
+    $("rcMonto").addEventListener("input", (e) => { st.monto = e.target.value; $("bRecargar").textContent = "Recargar " + dineroUsd(Number(st.monto || 0)) + " con Binance"; });
+    $("bRecargar").onclick = () => {
       const v = Number(st.monto || 0);
-      if (v < 1 || v > 1000) return pintar("El monto debe estar entre $ 1 y $ 1.000 USD.");
-      try { await iniciarPago(e.currentTarget, { proveedor: st.medio === "paypal" ? "paypal" : "bold", monto: v, tipo: "recarga" }); }
-      catch (er) { pintar(er.message || "No se pudo iniciar la recarga."); }
+      if (v < minimo || v > maximo) return pintar("Puedes recargar entre " + dineroUsd(minimo) + " y " + dineroUsd(maximo) + ".");
+      if (!cuenta) return pintar("Aún no tienes una cuenta activa para recibir la recarga.");
+      hojaBinance({ tipo: "recarga", monto: v, titulo: "Recargar con Binance", subtitulo: "A tu cuenta " + cuenta, concepto: "Recarga a " + cuenta }, cfg, () => vRecargas(v));
     };
   };
-  await cargarTodo(); pintar();
+  pintar();
 }
 
 // ---------- Cambio de divisas ----------
@@ -2040,7 +2114,10 @@ async function vDivisas() {
     $("dvSeguir").onclick = () => {
       st.monto = $("dvMonto").value; const v = Number(st.monto || 0);
       if (v < 1 || v > 1000) return pintar("Puedes comprar entre $ 1 y $ 1.000 USD por operación.");
-      hojaPagoDivisas(v, tasaPago, total, dinero);
+      // 1.0.0: el pago con tarjeta y PayPal queda pendiente
+      const w = ficha("Muy pronto", "Compra de dólares", "cambio", `<p style="color:var(--marino);font-size:14.5px;line-height:1.5;margin:0 0 14px">El pago con tarjeta y PayPal para comprar dólares estará disponible muy pronto. Mientras tanto puedes recargar tu cuenta con Binance.</p>
+        <button class="btn btn-p btn-w" data-ir>Recargar con Binance</button>`);
+      w.q("[data-ir]").onclick = () => { w.remove(); ir("recargas"); };
     };
   };
   const hojaPagoDivisas = (valor, tasaPago, total, dinero) => {
@@ -2187,8 +2264,12 @@ async function vCredito() {
   const pls = await planes(true);
   if (!pls.length) { c.innerHTML = cabecera("Mi crédito") + `<div class="tarjeta"><div class="vacio">Aún no tienes créditos desembolsados.<br><br><a class="btn btn-p" href="#solicitar">Solicitar un crédito</a></div></div>`; return; }
   let saldo = null; try { saldo = Number(((await cuentas(true))[0] || {}).saldo); } catch (_) {}
-  c.innerHTML = cabecera("Mi crédito", "Plan de pagos y cuotas") + pls.map((p, k) => planHtml(p, k, saldo)).join("");
-  c.querySelectorAll("[data-pagar]").forEach((b) => b.onclick = () => { const [k, modo] = b.dataset.pagar.split(":"); confirmarPagoCredito(pls[Number(k)], modo, saldo); });
+  const [bn, pb] = await Promise.all([binanceCfg(true), misPagosBinance()]);
+  const enRevision = pb.filter((x) => x.tipo === "cuota");
+  c.innerHTML = cabecera("Mi crédito", "Plan de pagos y cuotas") + pls.map((p, k) => planHtml(p, k, saldo)).join("") +
+    (enRevision.length ? `<div class="col-angosta"><div class="sobre">Mis pagos con Binance</div>${historialBinance(enRevision, "", bn.verificacion_auto)}</div>` : "");
+  enlazarVerificar(c, () => vCredito());
+  c.querySelectorAll("[data-pagar]").forEach((b) => b.onclick = () => { const [k, modo] = b.dataset.pagar.split(":"); confirmarPagoCredito(pls[Number(k)], modo, saldo, bn); });
   c.querySelectorAll("[data-cuota]").forEach((b) => b.onclick = () => { const d = b.nextElementSibling; d.classList.toggle("oculto"); });
 }
 function planHtml(p, k, saldo) {
@@ -2208,7 +2289,7 @@ function planHtml(p, k, saldo) {
       <button class="opcion dest" data-pagar="${k}:siguiente"><div class="ic">${ic("calendario")}</div><div class="tx"><b>Cuota ${prox.numero || ""}</b><span>Vence ${esc(fechaCuota(prox.vence))}</span></div><b>${dineroCentavos(proxValor)}</b></button>
       ${p.cuotas_vencidas > 1 ? `<button class="opcion" data-pagar="${k}:vencidas"><div class="ic">${ic("error")}</div><div class="tx"><b>Ponerme al día</b><span>Las ${p.cuotas_vencidas} cuotas vencidas, con su mora</span></div><b>${dineroCentavos(p.vencido)}</b></button>` : ""}
       <button class="opcion" data-pagar="${k}:total"><div class="ic">${ic("check")}</div><div class="tx"><b>Pagar todo el crédito</b><span>Sin penalidad: capital pendiente más lo vencido, sin intereses futuros</span></div><b>${dineroCentavos(p.pago_total)}</b></button>
-      <p class="ayuda" style="display:flex;gap:6px">${ic("billetera", 15)} Se paga con el saldo de tu cuenta${saldo != null ? ": " + dineroCentavos(saldo) + " disponible." : "."} Si no te alcanza, recarga primero tu cuenta.</p>`}
+      <p class="ayuda" style="display:flex;gap:6px">${ic("billetera", 15)} Paga con el saldo de tu cuenta${saldo != null ? " (" + dineroCentavos(saldo) + " disponible)" : ""} o con Binance.</p>`}
     <div class="sobre" style="margin-top:14px">Tus cuotas</div>
     <div class="tarjeta sinp">${(p.cuotas || []).map((q) => `<div style="border-top:1px solid var(--linea)"><div class="fila toc" data-cuota style="border:0">
         <div class="ic" style="border-radius:50%">${q.estado === "Pagada" ? `<span style="color:var(--ok)">${ic("check", 18)}</span>` : `<b style="color:var(--marino)">${q.numero}</b>`}</div>
@@ -2221,7 +2302,8 @@ function planHtml(p, k, saldo) {
     <p class="ayuda">Cuota fija mensual. Toca una cuota para ver su detalle. La mora se calcula a la tasa máxima legal vigente (${Number(p.tasa_mora_ea || 0).toFixed(2).replace(".", ",")} % E.A.) solo sobre el capital de la cuota vencida.</p></div>`;
 }
 const conceptoPago = (modo, p) => (modo === "siguiente" ? "Cuota " + ((p.proxima || {}).numero || "") + " de " + p.plazo : modo === "vencidas" ? p.cuotas_vencidas + " cuotas vencidas" : "Pago total del crédito");
-function confirmarPagoCredito(p, modo, saldo) {
+function confirmarPagoCredito(p, modo, saldo, bn) {
+  bn = bn || {};
   const prox = p.proxima || {};
   const valor = modo === "siguiente" ? Number(prox.total || 0) + Number(prox.mora || 0) : modo === "vencidas" ? Number(p.vencido) : Number(p.pago_total);
   const alcanza = saldo == null || saldo >= valor;
@@ -2232,11 +2314,13 @@ function confirmarPagoCredito(p, modo, saldo) {
       ${saldo != null ? `<div class="dato"><span>Saldo disponible</span><b>${dineroCentavos(saldo)}</b></div><div class="dato"><span>Saldo después del pago</span><b style="color:${alcanza ? "var(--marino)" : "var(--rojo)"}">${alcanza ? dineroCentavos(saldo - valor) : "No alcanza"}</b></div>` : ""}
       <div class="dato"><span>Total a pagar</span><b style="font-size:15px">${dineroCentavos(valor)}</b></div></div>
     ${modo === "total" ? aviso("Pagas el capital pendiente y lo vencido, sin intereses futuros ni penalidad. Tu crédito quedará a paz y salvo.") : ""}
-    ${!alcanza ? aviso("Tu saldo no alcanza para este pago. Recarga tu cuenta desde el inicio y vuelve a intentarlo.", "error") : ""}
+    ${!alcanza ? aviso("Tu saldo no alcanza para este pago." + (bn.pagos_activos ? " Puedes pagarlo con Binance." : " Recarga tu cuenta y vuelve a intentarlo."), "error") : ""}
     <div id="cpErr"></div>
     <label class="chk"><input type="checkbox" id="cpConf"><span>Confirmo que quiero hacer este pago.</span></label>
-    <button class="btn btn-p btn-w" id="cpPagar" disabled>Pagar ahora</button>
-    <button class="btn btn-s btn-w" id="cpCancelar" style="margin-top:8px">Cancelar</button>`);
+    <button class="btn btn-p btn-w" id="cpPagar" disabled>Pagar ahora con mi saldo</button>
+    ${bn.pagos_activos ? `<button class="btn btn-s btn-w" id="cpBinance" style="margin-top:8px">${ic("cripto", 16)} Pagar con Binance</button>` : `<button class="btn btn-s btn-w" disabled style="margin-top:8px;opacity:.6">Pagar con Binance · Próximamente</button>`}
+    <button class="btn btn-t btn-w" id="cpCancelar" style="margin-top:4px">Cancelar</button>`);
+  if (v.q("#cpBinance")) v.q("#cpBinance").onclick = () => { v.remove(); hojaBinance({ tipo: "cuota", monto: valor, credito: p.id, modo, titulo: "Pagar con Binance", subtitulo: conceptoPago(modo, p) + " · " + p.solicitud, concepto: conceptoPago(modo, p) + " · " + p.solicitud }, bn, () => vCredito()); };
   v.q("#cpConf").onchange = (e) => { v.q("#cpPagar").disabled = !(e.target.checked && alcanza); };
   v.q("#cpCancelar").onclick = () => v.cerrar();
   v.q("#cpPagar").onclick = async (e) => {
@@ -2254,7 +2338,7 @@ function confirmarPagoCredito(p, modo, saldo) {
         <p class="ayuda">El pago también aparece en tus movimientos y en tus notificaciones.</p>
         <button class="btn btn-p btn-w" id="cpListo" style="margin-top:8px">Listo</button>`, { alCerrar: () => vCredito() });
       w.q("#cpListo").onclick = () => w.cerrar();
-    } catch (er) { v.bloquear(false); v.q("#cpErr").innerHTML = aviso(er.message || "No se pudo hacer el pago.", "error"); b.textContent = "Pagar ahora"; b.disabled = !v.q("#cpConf").checked; }
+    } catch (er) { v.bloquear(false); v.q("#cpErr").innerHTML = aviso(er.message || "No se pudo hacer el pago.", "error"); b.textContent = "Pagar ahora con mi saldo"; b.disabled = !v.q("#cpConf").checked; }
   };
 }
 
